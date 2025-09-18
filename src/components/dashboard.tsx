@@ -257,8 +257,8 @@ export default function Dashboard() {
                   <AreaChart data={state.vitals.ecgData}>
                     <defs>
                       <linearGradient id="colorEcg" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="var(--color-value)" stopOpacity={0.8} />
-                        <stop offset="95%" stopColor="var(--color-value)" stopOpacity={0} />
+                        <stop offset="5%" stopColor="hsl(var(--chart-3))" stopOpacity={0.8} />
+                        <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0.1} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
@@ -268,7 +268,7 @@ export default function Dashboard() {
                     <Area
                       type="monotone"
                       dataKey="value"
-                      stroke="var(--color-value)"
+                      stroke="hsl(var(--chart-3))"
                       fillOpacity={1}
                       fill="url(#colorEcg)"
                       isAnimationActive={false}
@@ -367,5 +367,3 @@ export default function Dashboard() {
     </SidebarProvider>
   );
 }
-
-    
