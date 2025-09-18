@@ -18,6 +18,8 @@ const formSchema = z.object({
   patientContext: z.string().default('Patient has a history of hypertension.'),
   hrMax: z.number().positive().default(120),
   spo2Min: z.number().min(0).max(100).default(92),
+  bpSystolicMax: z.number().positive().default(140),
+  bpDiastolicMax: z.number().positive().default(90),
 });
 
 type FormSchema = z.infer<typeof formSchema>;
@@ -33,6 +35,8 @@ export function useVitalsMonitor() {
   const [vitals, setVitals] = useState<Vitals>({
     heartRate: 72,
     spo2: 98,
+    systolic: 120,
+    diastolic: 80,
     ecgData: generateMockEcgData(ECG_DATA_LENGTH),
     bodyMovement: 'Still',
   });
@@ -46,6 +50,8 @@ export function useVitalsMonitor() {
   const [thresholds, setThresholds] = useState<Thresholds>({
     hrMax: 120,
     spo2Min: 92,
+    bpSystolicMax: 140,
+    bpDiastolicMax: 90,
   });
 
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -67,22 +73,30 @@ export function useVitalsMonitor() {
         const updatedVitals = {
           heartRate: newData.heartRate ?? prevVitals.heartRate,
           spo2: newData.spo2 ?? prevVitals.spo2,
+          systolic: newData.systolic ?? prevVitals.systolic,
+          diastolic: newData.diastolic ?? prevVitals.diastolic,
           ecgData: updatedEcg,
           bodyMovement: newData.bodyMovement ?? prevVitals.bodyMovement,
         };
 
         // Threshold checking
-        if (updatedVitals.heartRate > thresholds.hrMax) {
+        if (updatedVitals.heartRate && updatedVitals.heartRate > thresholds.hrMax) {
           handleThresholdBreach('Heart Rate', updatedVitals.heartRate, thresholds.hrMax);
         }
-        if (updatedVitals.spo2 < thresholds.spo2Min) {
+        if (updatedVitals.spo2 && updatedVitals.spo2 < thresholds.spo2Min) {
           handleThresholdBreach('SpO2', updatedVitals.spo2, thresholds.spo2Min);
+        }
+        if (updatedVitals.systolic && updatedVitals.systolic > thresholds.bpSystolicMax) {
+          handleThresholdBreach('Systolic BP', updatedVitals.systolic, thresholds.bpSystolicMax);
+        }
+        if (updatedVitals.diastolic && updatedVitals.diastolic > thresholds.bpDiastolicMax) {
+          handleThresholdBreach('Diastolic BP', updatedVitals.diastolic, thresholds.bpDiastolicMax);
         }
 
         return updatedVitals;
       });
     },
-    [thresholds.hrMax, thresholds.spo2Min]
+    [thresholds]
   );
   
   const handleThresholdBreach = async (vitalSign: string, reading: number, threshold: number) => {
@@ -117,6 +131,8 @@ export function useVitalsMonitor() {
         const mockData: Partial<Vitals> = {
             heartRate: 72 + Math.round((Math.random() - 0.5) * 5),
             spo2: 98,
+            systolic: 120 + Math.round((Math.random() - 0.5) * 10),
+            diastolic: 80 + Math.round((Math.random() - 0.5) * 5),
             ecgData: [{ time: Date.now(), value: newEcgValue }],
             bodyMovement: movement[Math.floor(Math.random() * movement.length)],
         };
@@ -219,7 +235,7 @@ export function useVitalsMonitor() {
     toast({ title: 'Patient Info Updated' });
   };
 
-  const updateThresholds = (data: Pick<FormSchema, 'hrMax' | 'spo2Min'>) => {
+  const updateThresholds = (data: Pick<FormSchema, 'hrMax' | 'spo2Min' | 'bpSystolicMax' | 'bpDiastolicMax'>) => {
     setThresholds(data);
     toast({ title: 'Thresholds Updated' });
   };

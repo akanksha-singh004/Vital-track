@@ -16,6 +16,7 @@ import {
   X,
   Menu,
   Move,
+  Droplet,
 } from 'lucide-react';
 import {
   Area,
@@ -129,14 +130,24 @@ export default function Dashboard() {
 
           <div>
             <h3 className="mb-2 text-sm font-medium text-muted-foreground">Alert Thresholds</h3>
-            <form onSubmit={form.handleSubmit(actions.updateThresholds)} className="space-y-2">
-              <div>
-                <Label htmlFor="hrMax">Heart Rate Max (bpm)</Label>
-                <Input id="hrMax" type="number" {...form.register('hrMax', { valueAsNumber: true })} />
-              </div>
-              <div>
-                <Label htmlFor="spo2Min">SpO2 Min (%)</Label>
-                <Input id="spo2Min" type="number" {...form.register('spo2Min', { valueAsNumber: true })} />
+            <form onSubmit={form.handleSubmit(actions.updateThresholds)} className="space-y-4">
+              <div className="space-y-2">
+                <div>
+                  <Label htmlFor="hrMax">Heart Rate Max (bpm)</Label>
+                  <Input id="hrMax" type="number" {...form.register('hrMax', { valueAsNumber: true })} />
+                </div>
+                <div>
+                  <Label htmlFor="spo2Min">SpO2 Min (%)</Label>
+                  <Input id="spo2Min" type="number" {...form.register('spo2Min', { valueAsNumber: true })} />
+                </div>
+                <div>
+                  <Label htmlFor="bpSystolicMax">Systolic BP Max (mmHg)</Label>
+                  <Input id="bpSystolicMax" type="number" {...form.register('bpSystolicMax', { valueAsNumber: true })} />
+                </div>
+                <div>
+                  <Label htmlFor="bpDiastolicMax">Diastolic BP Max (mmHg)</Label>
+                  <Input id="bpDiastolicMax" type="number" {...form.register('bpDiastolicMax', { valueAsNumber: true })} />
+                </div>
               </div>
               <Button type="submit" size="sm" className="w-full"><Settings /> Set Thresholds</Button>
             </form>
@@ -313,6 +324,23 @@ export default function Dashboard() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
+                  <Droplet className="text-chart-4" />
+                  Blood Pressure
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex items-center justify-center h-[200px]">
+                <div className="text-center">
+                  <p className="text-4xl font-bold">
+                    {state.vitals.systolic ?? '--'}/{state.vitals.diastolic ?? '--'}
+                  </p>
+                  <p className="text-sm text-muted-foreground">mmHg</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
                   <Move className="text-chart-3" />
                   Body Movement
                 </CardTitle>
@@ -321,6 +349,7 @@ export default function Dashboard() {
                 <p className="text-4xl font-bold capitalize">{state.vitals.bodyMovement ?? 'Still'}</p>
               </CardContent>
             </Card>
+
 
             <Card className="lg:col-span-3 xl:col-span-4 hidden xl:block">
               <CardHeader>

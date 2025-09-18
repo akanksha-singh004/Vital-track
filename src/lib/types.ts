@@ -7,6 +7,8 @@ export type EcgDataPoint = {
 export type Vitals = {
   heartRate: number | null;
   spo2: number | null;
+  systolic: number | null;
+  diastolic: number | null;
   ecgData: EcgDataPoint[];
   bodyMovement: string | null;
 };
@@ -20,6 +22,8 @@ export type PatientData = {
 export type Thresholds = {
   hrMax: number;
   spo2Min: number;
+  bpSystolicMax: number;
+  bpDiastolicMax: number;
 };
 
 export type Alert = {
