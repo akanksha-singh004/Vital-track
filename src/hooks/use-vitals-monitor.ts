@@ -34,6 +34,7 @@ export function useVitalsMonitor() {
     heartRate: 72,
     spo2: 98,
     ecgData: generateMockEcgData(ECG_DATA_LENGTH),
+    bodyMovement: 'Still',
   });
 
   const [patient, setPatient] = useState<PatientData>({
@@ -67,6 +68,7 @@ export function useVitalsMonitor() {
           heartRate: newData.heartRate ?? prevVitals.heartRate,
           spo2: newData.spo2 ?? prevVitals.spo2,
           ecgData: updatedEcg,
+          bodyMovement: newData.bodyMovement ?? prevVitals.bodyMovement,
         };
 
         // Threshold checking
@@ -111,13 +113,15 @@ export function useVitalsMonitor() {
 
     const intervalId = setInterval(() => {
         const newEcgValue = generateMockEcgData(1)[0].value;
-        const mockData = {
+        const movement = ['Still', 'Slight', 'Moderate', 'High'];
+        const mockData: Partial<Vitals> = {
             heartRate: 72 + Math.round((Math.random() - 0.5) * 5),
             spo2: 98,
-            ecgData: [{ time: Date.now(), value: newEcgValue }]
+            ecgData: [{ time: Date.now(), value: newEcgValue }],
+            bodyMovement: movement[Math.floor(Math.random() * movement.length)],
         };
         processData(mockData);
-    }, 100);
+    }, 1000); // Changed to 1 second for more noticeable movement changes
 
     return () => clearInterval(intervalId);
   }, [isConnected, processData]);
@@ -249,3 +253,5 @@ export function useVitalsMonitor() {
     form
   };
 }
+
+    

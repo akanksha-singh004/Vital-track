@@ -8,6 +8,7 @@ export type Vitals = {
   heartRate: number | null;
   spo2: number | null;
   ecgData: EcgDataPoint[];
+  bodyMovement: string | null;
 };
 
 export type PatientData = {
@@ -26,7 +27,9 @@ export type Alert = {
   reason: string;
   recommendation: string;
   vitalSign: string;
-  reading: number;
+  reading: number | string;
   timestamp: Date;
   isRead?: boolean;
 };
+
+    

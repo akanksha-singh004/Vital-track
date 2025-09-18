@@ -15,6 +15,7 @@ import {
   Loader,
   X,
   Menu,
+  Move,
 } from 'lucide-react';
 import {
   Area,
@@ -54,6 +55,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 const ecgChartConfig = {
   value: {
@@ -228,7 +230,7 @@ export default function Dashboard() {
           </header>
 
           <main className="flex-1 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-            <Card className="lg:col-span-2 xl:col-span-3">
+            <Card className="lg:col-span-2 xl:col-span-2">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
                   <HeartPulse className="text-primary" />
@@ -308,6 +310,18 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Move className="text-chart-3" />
+                  Body Movement
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex items-center justify-center h-[200px]">
+                <p className="text-4xl font-bold capitalize">{state.vitals.bodyMovement ?? 'Still'}</p>
+              </CardContent>
+            </Card>
+
             <Card className="lg:col-span-3 xl:col-span-4 hidden xl:block">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -324,3 +338,5 @@ export default function Dashboard() {
     </SidebarProvider>
   );
 }
+
+    
