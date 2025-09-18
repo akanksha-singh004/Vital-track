@@ -20,6 +20,7 @@ const formSchema = z.object({
   spo2Min: z.number().min(0).max(100).default(92),
   bpSystolicMax: z.number().positive().default(140),
   bpDiastolicMax: z.number().positive().default(90),
+  tempMax: z.number().positive().default(38),
 });
 
 type FormSchema = z.infer<typeof formSchema>;
@@ -39,6 +40,7 @@ export function useVitalsMonitor() {
     diastolic: 80,
     ecgData: generateMockEcgData(ECG_DATA_LENGTH),
     bodyMovement: 'Still',
+    temperature: 36.5,
   });
 
   const [patient, setPatient] = useState<PatientData>({
@@ -52,6 +54,7 @@ export function useVitalsMonitor() {
     spo2Min: 92,
     bpSystolicMax: 140,
     bpDiastolicMax: 90,
+    tempMax: 38,
   });
 
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -77,6 +80,7 @@ export function useVitalsMonitor() {
           diastolic: newData.diastolic ?? prevVitals.diastolic,
           ecgData: updatedEcg,
           bodyMovement: newData.bodyMovement ?? prevVitals.bodyMovement,
+          temperature: newData.temperature ?? prevVitals.temperature,
         };
 
         // Threshold checking
@@ -92,11 +96,14 @@ export function useVitalsMonitor() {
         if (updatedVitals.diastolic && updatedVitals.diastolic > thresholds.bpDiastolicMax) {
           handleThresholdBreach('Diastolic BP', updatedVitals.diastolic, thresholds.bpDiastolicMax);
         }
+        if (updatedVitals.temperature && updatedVitals.temperature > thresholds.tempMax) {
+            handleThresholdBreach('Temperature', updatedVitals.temperature, thresholds.tempMax);
+        }
 
         return updatedVitals;
       });
     },
-    [thresholds]
+    [thresholds, patient]
   );
   
   const handleThresholdBreach = async (vitalSign: string, reading: number, threshold: number) => {
@@ -135,6 +142,7 @@ export function useVitalsMonitor() {
             diastolic: 80 + Math.round((Math.random() - 0.5) * 5),
             ecgData: [{ time: Date.now(), value: newEcgValue }],
             bodyMovement: movement[Math.floor(Math.random() * movement.length)],
+            temperature: 36.5 + (Math.random() - 0.5),
         };
         processData(mockData);
     }, 1000); // Changed to 1 second for more noticeable movement changes
@@ -235,7 +243,7 @@ export function useVitalsMonitor() {
     toast({ title: 'Patient Info Updated' });
   };
 
-  const updateThresholds = (data: Pick<FormSchema, 'hrMax' | 'spo2Min' | 'bpSystolicMax' | 'bpDiastolicMax'>) => {
+  const updateThresholds = (data: Pick<FormSchema, 'hrMax' | 'spo2Min' | 'bpSystolicMax' | 'bpDiastolicMax' | 'tempMax'>) => {
     setThresholds(data);
     toast({ title: 'Thresholds Updated' });
   };
@@ -256,7 +264,7 @@ export function useVitalsMonitor() {
       alerts,
       connectionStatus,
       isConnected,
-      isConnecting
+      isConnecting,
     },
     actions: {
       connect,
@@ -266,8 +274,6 @@ export function useVitalsMonitor() {
       dismissAlert,
       markAlertsAsRead,
     },
-    form
+    form,
   };
 }
-
-    

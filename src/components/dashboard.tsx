@@ -17,6 +17,7 @@ import {
   Menu,
   Move,
   Droplet,
+  Thermometer,
 } from 'lucide-react';
 import {
   Area,
@@ -147,6 +148,10 @@ export default function Dashboard() {
                 <div>
                   <Label htmlFor="bpDiastolicMax">Diastolic BP Max (mmHg)</Label>
                   <Input id="bpDiastolicMax" type="number" {...form.register('bpDiastolicMax', { valueAsNumber: true })} />
+                </div>
+                 <div>
+                  <Label htmlFor="tempMax">Temp Max (°C)</Label>
+                  <Input id="tempMax" type="number" {...form.register('tempMax', { valueAsNumber: true })} />
                 </div>
               </div>
               <Button type="submit" size="sm" className="w-full"><Settings /> Set Thresholds</Button>
@@ -337,6 +342,23 @@ export default function Dashboard() {
                 </div>
               </CardContent>
             </Card>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Thermometer className="text-chart-5" />
+                  Temperature
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex items-center justify-center h-[200px]">
+                <div className="text-center">
+                  <p className="text-4xl font-bold">
+                    {state.vitals.temperature ?? '--'}
+                  </p>
+                  <p className="text-sm text-muted-foreground">°C</p>
+                </div>
+              </CardContent>
+            </Card>
 
             <Card>
               <CardHeader>
@@ -351,7 +373,7 @@ export default function Dashboard() {
             </Card>
 
 
-            <Card className="lg:col-span-3 xl:col-span-4 hidden xl:block">
+            <Card className="lg:col-span-3 xl:col-span-3 hidden xl:block">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Bell /> Alerts

@@ -11,6 +11,7 @@ export type Vitals = {
   diastolic: number | null;
   ecgData: EcgDataPoint[];
   bodyMovement: string | null;
+  temperature: number | null;
 };
 
 export type PatientData = {
@@ -24,6 +25,7 @@ export type Thresholds = {
   spo2Min: number;
   bpSystolicMax: number;
   bpDiastolicMax: number;
+  tempMax: number;
 };
 
 export type Alert = {
@@ -35,5 +37,3 @@ export type Alert = {
   timestamp: Date;
   isRead?: boolean;
 };
-
-    
