@@ -73,6 +73,20 @@ const spo2ChartConfig = {
   },
 } satisfies ChartConfig;
 
+function ClientOnly({ children }: { children: React.ReactNode }) {
+  const [hasMounted, setHasMounted] = React.useState(false);
+  React.useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
+  if (!hasMounted) {
+    return null;
+  }
+
+  return <>{children}</>;
+}
+
+
 export default function Dashboard() {
   const {
     state,
@@ -240,7 +254,9 @@ export default function Dashboard() {
               </Drawer>
             ) : (
               <div className="flex items-center gap-4">
-                <span className="text-sm text-muted-foreground">{format(new Date(), 'PPP')}</span>
+                <ClientOnly>
+                  <span className="text-sm text-muted-foreground">{format(new Date(), 'PPP')}</span>
+                </ClientOnly>
               </div>
             )}
           </header>
