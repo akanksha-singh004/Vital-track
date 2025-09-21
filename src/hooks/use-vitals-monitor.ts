@@ -28,7 +28,7 @@ const initialVitals: Vitals = {
 
 
 const formSchema = z.object({
-  patientName: z.string().default('Aman Singh'),
+  patientName: z.string().default('john doe'),
   patientAge: z.coerce.number().positive().default(22),
   patientContext: z.string().default('Patient has a history of hypertension.'),
   hrMax: z.number().positive().default(120),
@@ -54,7 +54,7 @@ export function useVitalsMonitor() {
   const [vitals, setVitals] = useState<Vitals>(initialVitals);
 
   const [patient, setPatient] = useState<PatientData>({
-    patientName: 'Aman Singh',
+    patientName: 'AMAN SINGH',
     patientAge: 22,
     patientContext: 'Patient has a history of hypertension.',
   });
@@ -317,23 +317,23 @@ export function useVitalsMonitor() {
   };
 
 
-  const updatePatientDetails = async (data: { patientName: string; patientAge: number }) => {
+  const updatePatientDetails = async (data: { patientName: string, patientAge: number }) => {
     if (!user || !data.patientName || !data.patientAge) return;
     try {
-      const docRef = doc(db, 'users', user.uid);
-      const newPatientData = {
-        patientName: data.patientName,
-        patientAge: data.patientAge,
-      };
-      await setDoc(docRef, newPatientData, { merge: true });
-      
-      setPatient(prev => ({...prev, ...newPatientData}));
-      form.reset({ ...form.getValues(), ...newPatientData });
+        const docRef = doc(db, 'users', user.uid);
+        const newPatientData = { 
+            patientName: data.patientName, 
+            patientAge: data.patientAge,
+        };
+        await setDoc(docRef, newPatientData, { merge: true });
+        
+        setPatient(prev => ({...prev, ...newPatientData}));
+        form.reset({ ...form.getValues(), ...newPatientData });
 
-      toast({ title: 'Patient details updated' });
+        toast({ title: 'Patient details updated' });
     } catch (error) {
-      console.error("Error updating patient details:", error);
-      toast({ title: 'Error', description: 'Could not update patient details.', variant: 'destructive' });
+        console.error("Error updating patient details:", error);
+        toast({ title: 'Error', description: 'Could not update patient details.', variant: 'destructive' });
     }
   };
 
@@ -419,3 +419,7 @@ export function useVitalsMonitor() {
     form,
   };
 }
+
+    
+
+    
