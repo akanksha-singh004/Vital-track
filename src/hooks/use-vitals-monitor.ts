@@ -17,7 +17,7 @@ import { useAuth } from './use-auth';
 const ECG_DATA_LENGTH = 150;
 
 const formSchema = z.object({
-  patientName: z.string().default('AMAN SINGH'),
+  patientName: z.string().default('john doe'),
   patientAge: z.number().positive().default(22),
   patientContext: z.string().default('Patient has a history of hypertension.'),
   hrMax: z.number().positive().default(120),
@@ -307,16 +307,42 @@ export function useVitalsMonitor() {
   };
 
 
-  const updatePatient = async (data: Pick<FormSchema, 'patientName' | 'patientAge' | 'patientContext'>) => {
-    if (!user) return;
+  const updatePatientName = async (name: string) => {
+    if (!user || !name) return;
     try {
       const docRef = doc(db, 'users', user.uid);
-      await setDoc(docRef, data, { merge: true });
-      setPatient(prev => ({...prev, ...data}));
-      toast({ title: 'Patient Info Updated' });
+      await setDoc(docRef, { patientName: name }, { merge: true });
+      setPatient(prev => ({ ...prev, patientName: name }));
+      toast({ title: 'Patient name updated' });
     } catch (error) {
-      console.error("Error updating patient info:", error);
-      toast({ title: 'Error', description: 'Could not update patient info.', variant: 'destructive' });
+      console.error("Error updating patient name:", error);
+      toast({ title: 'Error', description: 'Could not update patient name.', variant: 'destructive' });
+    }
+  };
+  
+  const updatePatientAge = async (age: number) => {
+    if (!user || !age) return;
+    try {
+      const docRef = doc(db, 'users', user.uid);
+      await setDoc(docRef, { patientAge: age }, { merge: true });
+      setPatient(prev => ({ ...prev, patientAge: age }));
+      toast({ title: 'Patient age updated' });
+    } catch (error) {
+      console.error("Error updating patient age:", error);
+      toast({ title: 'Error', description: 'Could not update patient age.', variant: 'destructive' });
+    }
+  };
+
+  const updatePatientContext = async (context: string) => {
+    if (!user || !context) return;
+    try {
+      const docRef = doc(db, 'users', user.uid);
+      await setDoc(docRef, { patientContext: context }, { merge: true });
+      setPatient(prev => ({ ...prev, patientContext: context }));
+      toast({ title: 'Patient history updated' });
+    } catch (error) {
+      console.error("Error updating patient context:", error);
+      toast({ title: 'Error', description: 'Could not update patient history.', variant: 'destructive' });
     }
   };
 
@@ -365,7 +391,9 @@ export function useVitalsMonitor() {
     actions: {
       connect,
       disconnect,
-      updatePatient,
+      updatePatientName,
+      updatePatientAge,
+      updatePatientContext,
       updateThresholds,
       dismissAlert,
       markAlertsAsRead,

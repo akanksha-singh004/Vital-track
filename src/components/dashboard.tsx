@@ -123,22 +123,36 @@ export default function Dashboard() {
           
           <div>
             <h3 className="mb-2 text-sm font-medium text-muted-foreground">Patient Details</h3>
-            <form onSubmit={form.handleSubmit(() => actions.updatePatient(form.getValues()))} className="space-y-2">
+            <form onSubmit={form.handleSubmit(() => actions.updatePatientName(form.getValues('patientName')))} className="space-y-2">
               <div>
                 <Label htmlFor="patientName">Name</Label>
-                <Input id="patientName" {...form.register('patientName')} disabled={state.isLoading} />
+                <div className="flex gap-2">
+                  <Input id="patientName" {...form.register('patientName')} disabled={state.isLoading} />
+                  <Button type="submit" size="sm" variant="outline" disabled={state.isLoading || form.formState.isSubmitting}>
+                    Update
+                  </Button>
+                </div>
               </div>
+            </form>
+            <form onSubmit={form.handleSubmit(() => actions.updatePatientAge(form.getValues('patientAge')))} className="space-y-2 mt-2">
               <div>
                 <Label htmlFor="patientAge">Age</Label>
-                <Input id="patientAge" type="number" {...form.register('patientAge', { valueAsNumber: true })} disabled={state.isLoading}/>
+                <div className="flex gap-2">
+                  <Input id="patientAge" type="number" {...form.register('patientAge', { valueAsNumber: true })} disabled={state.isLoading}/>
+                  <Button type="submit" size="sm" variant="outline" disabled={state.isLoading || form.formState.isSubmitting}>
+                    Update
+                  </Button>
+                </div>
               </div>
+            </form>
+            <form onSubmit={form.handleSubmit(() => actions.updatePatientContext(form.getValues('patientContext')))} className="space-y-2 mt-2">
               <div>
                 <Label htmlFor="patientContext">Medical History</Label>
                 <Textarea id="patientContext" {...form.register('patientContext')} rows={3} disabled={state.isLoading}/>
+                <Button type="submit" size="sm" className="w-full mt-2" disabled={state.isLoading || form.formState.isSubmitting}>
+                  <Save /> Save History
+                </Button>
               </div>
-              <Button type="submit" size="sm" className="w-full" disabled={state.isLoading || form.formState.isSubmitting}>
-                <Save /> Save Patient Info
-              </Button>
             </form>
           </div>
           
