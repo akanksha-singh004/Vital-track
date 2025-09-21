@@ -101,6 +101,10 @@ export default function Dashboard() {
   const isMobile = useIsMobile();
   const unreadAlerts = state.alerts.filter(a => !a.isRead).length;
 
+  const handlePatientDetailsSubmit = async (data: { patientName: string, patientAge: number }) => {
+    await actions.updatePatientDetails(data);
+  };
+
   const sidebarContent = (
     <>
       <SidebarHeader className="p-4">
@@ -172,25 +176,26 @@ export default function Dashboard() {
           <div>
             <h3 className="mb-2 text-sm font-medium text-muted-foreground">Patient Details</h3>
             <div className="space-y-4">
-               <form onSubmit={form.handleSubmit(data => actions.updatePatientDetails(data))} className="space-y-4">
+               <form onSubmit={form.handleSubmit(handlePatientDetailsSubmit)} className="space-y-4">
                 <div className="space-y-2">
                     <Label htmlFor="patientName">Name</Label>
-                    <Input id="patientName" {...form.register('patientName')} disabled={state.isLoading} />
+                    <Input id="patientName" {...form.register('patientName')} disabled={state.isLoading || form.formState.isSubmitting} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="patientAge">Age</Label>
-                    <Input id="patientAge" type="number" {...form.register('patientAge', { valueAsNumber: true })} disabled={state.isLoading} />
+                    <Input id="patientAge" type="number" {...form.register('patientAge', { valueAsNumber: true })} disabled={state.isLoading || form.formState.isSubmitting} />
                 </div>
                 <Button type="submit" size="sm" variant="outline" className="w-full" disabled={state.isLoading || form.formState.isSubmitting}>
-                  Update Details
+                  {form.formState.isSubmitting ? <Loader className="animate-spin" /> : 'Update Details'}
                 </Button>
               </form>
               <form onSubmit={form.handleSubmit(() => actions.updatePatientContext(form.getValues('patientContext')))} className="space-y-2">
                 <div>
                   <Label htmlFor="patientContext">Medical History</Label>
-                  <Textarea id="patientContext" {...form.register('patientContext')} rows={3} disabled={state.isLoading}/>
+                  <Textarea id="patientContext" {...form.register('patientContext')} rows={3} disabled={state.isLoading || form.formState.isSubmitting}/>
                   <Button type="submit" size="sm" className="w-full mt-2" disabled={state.isLoading || form.formState.isSubmitting}>
-                    <Save /> Save History
+                    {form.formState.isSubmitting ? <Loader className="animate-spin" /> : <Save />}
+                    {form.formState.isSubmitting ? 'Saving...' : 'Save History'}
                   </Button>
                 </div>
               </form>
@@ -505,5 +510,3 @@ export default function Dashboard() {
     </SidebarProvider>
   );
 }
-
-    
