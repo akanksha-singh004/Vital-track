@@ -13,7 +13,7 @@ const firebaseConfig = {
   authDomain: "studio-3868877156-a9fd9.firebaseapp.com",
   databaseURL: "https://studio-3868877156-a9fd9-default-rtdb.firebaseio.com",
   projectId: "studio-3868877156-a9fd9",
-  storageBucket: "studio-3868877156-a9fd9.firebasestorage.app",
+  storageBucket: "studio-3868877156-a9fd9.appspot.com",
   messagingSenderId: "667604722706",
   appId: "1:667604722706:web:a0d701dcc36d03f56164cb"
 };
@@ -24,5 +24,3 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 
 export { app, db, auth };
-
-    
