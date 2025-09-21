@@ -29,7 +29,7 @@ const initialVitals: Vitals = {
 
 const formSchema = z.object({
   patientName: z.string().default('john doe'),
-  patientAge: z.number().positive().default(22),
+  patientAge: z.coerce.number().positive().default(22),
   patientContext: z.string().default('Patient has a history of hypertension.'),
   hrMax: z.number().positive().default(120),
   spo2Min: z.number().min(0).max(100).default(92),
