@@ -113,8 +113,7 @@ export function useVitalsMonitor() {
     };
 
     fetchData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toast]);
+  }, [toast, form]);
   
   const handleThresholdBreach = useCallback(async (vitalSign: string, reading: number, threshold: number) => {
     const alertExists = alerts.some(a => a.vitalSign === vitalSign && Math.abs(new Date(a.timestamp).getTime() - Date.now()) < 30000);
