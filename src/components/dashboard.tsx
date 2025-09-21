@@ -172,10 +172,7 @@ export default function Dashboard() {
           <div>
             <h3 className="mb-2 text-sm font-medium text-muted-foreground">Patient Details</h3>
             <div className="space-y-4">
-               <form onSubmit={form.handleSubmit(() => actions.updatePatientDetails({
-                  patientName: form.getValues('patientName'), 
-                  patientAge: form.getValues('patientAge'),
-                }))} className="space-y-4">
+               <form onSubmit={form.handleSubmit(actions.updatePatientDetails)} className="space-y-4">
                 <div className="space-y-2">
                     <Label htmlFor="patientName">Name</Label>
                     <Input id="patientName" {...form.register('patientName')} disabled={state.isLoading} />
@@ -508,3 +505,5 @@ export default function Dashboard() {
     </SidebarProvider>
   );
 }
+
+    
