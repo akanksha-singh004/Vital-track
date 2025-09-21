@@ -8,13 +8,13 @@ import { getAuth } from "firebase/auth";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  "projectId": "studio-3868877156-a9fd9",
-  "appId": "1:667604722706:web:a0d701dcc36d03f56164cb",
-  "apiKey": "AIzaSyDyU_KTvRZQT6xPPc1dSDMZkPAKbuxJgrc",
-  "authDomain": "studio-3868877156-a9fd9.firebaseapp.com",
-  "databaseURL": "https://studio-3868877156-a9fd9-default-rtdb.firebaseio.com",
-  "storageBucket": "studio-3868877156-a9fd9.appspot.com",
-  "messagingSenderId": "667604722706",
+  "projectId": "vital-track-2a19f",
+  "appId": "1:396245842695:web:8de4e99f5f6b158521033e",
+  "storageBucket": "vital-track-2a19f.appspot.com",
+  "apiKey": "AIzaSyAo-6b1U94c_vj1MXu8y89L9o-Yd5kX2oA",
+  "authDomain": "vital-track-2a19f.firebaseapp.com",
+  "messagingSenderId": "396245842695",
+  "measurementId": "G-4J3V6E8J4E"
 };
 
 // Initialize Firebase
