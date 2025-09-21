@@ -321,8 +321,12 @@ export function useVitalsMonitor() {
     if (!user || !data.patientName || !data.patientAge) return;
     try {
         const docRef = doc(db, 'users', user.uid);
+        const newPatientData = { ...patient, patientName: data.patientName, patientAge: data.patientAge };
         await setDoc(docRef, { patientName: data.patientName, patientAge: data.patientAge }, { merge: true });
-        setPatient(prev => ({ ...prev, patientName: data.patientName, patientAge: data.patientAge }));
+        
+        setPatient(newPatientData);
+        form.reset({ ...form.getValues(), ...newPatientData });
+
         toast({ title: 'Patient details updated' });
     } catch (error) {
         console.error("Error updating patient details:", error);
