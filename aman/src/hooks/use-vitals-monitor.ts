@@ -2,13 +2,16 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useForm } from '../../node_modules/react-hook-form/dist';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useToast } from './use-toast';
 import type { PatientData, Vitals, Alert, Thresholds } from '../lib/types';
 import { generateMockEcgData } from '../lib/utils';
 import { assessThresholdBreach } from '../app/actions';
+import { db } from '../lib/firebase';
+import { doc, setDoc, getDoc, collection, addDoc, getDocs, orderBy, query, limit, serverTimestamp, deleteDoc } from 'firebase/firestore';
+
 
 const ECG_DATA_LENGTH = 150;
 
@@ -32,15 +35,16 @@ export function useVitalsMonitor() {
   const [connectionStatus, setConnectionStatus] = useState('Disconnected');
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [vitals, setVitals] = useState<Vitals>({
-    heartRate: 72,
-    spo2: 98,
-    systolic: 120,
-    diastolic: 80,
+    heartRate: null,
+    spo2: null,
+    systolic: null,
+    diastolic: null,
     ecgData: generateMockEcgData(ECG_DATA_LENGTH),
     bodyMovement: 'Still',
-    temperature: 36.5,
+    temperature: null,
   });
 
   const [patient, setPatient] = useState<PatientData>({
@@ -66,6 +70,77 @@ export function useVitalsMonitor() {
       ...thresholds,
     },
   });
+
+  // Fetch initial data from Firestore
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        const patientDocRef = doc(db, 'patient', 'details');
+        const patientDocSnap = await getDoc(patientDocRef);
+        if (patientDocSnap.exists()) {
+          const patientData = patientDocSnap.data() as PatientData;
+          setPatient(patientData);
+          form.reset({ ...form.getValues(), ...patientData });
+        }
+
+        const thresholdsDocRef = doc(db, 'settings', 'thresholds');
+        const thresholdsDocSnap = await getDoc(thresholdsDocRef);
+        if (thresholdsDocSnap.exists()) {
+          const thresholdsData = thresholdsDocSnap.data() as Thresholds;
+          setThresholds(thresholdsData);
+          form.reset({ ...form.getValues(), ...thresholdsData });
+        }
+        
+        const alertsCollectionRef = collection(db, 'alerts');
+        const q = query(alertsCollectionRef, orderBy('timestamp', 'desc'), limit(20));
+        const alertsSnapshot = await getDocs(q);
+        const fetchedAlerts = alertsSnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                ...data,
+                id: doc.id,
+                timestamp: data.timestamp.toDate(),
+            } as Alert;
+        });
+        setAlerts(fetchedAlerts);
+
+      } catch (error) {
+        console.error("Error fetching data from Firestore:", error);
+        toast({ title: 'Error', description: 'Could not fetch data from database.', variant: 'destructive' });
+      }
+      setIsLoading(false);
+    };
+
+    fetchData();
+  }, []);
+  
+  const handleThresholdBreach = useCallback(async (vitalSign: string, reading: number, threshold: number) => {
+    const alertExists = alerts.some(a => a.vitalSign === vitalSign && Math.abs(new Date(a.timestamp).getTime() - Date.now()) < 30000);
+    if(alertExists) return;
+
+    const newAlertData = await assessThresholdBreach({
+        vitalSign,
+        reading,
+        threshold,
+        patientContext: `${patient.patientName}, ${patient.patientAge} years old. ${patient.patientContext}`
+    });
+
+    if(newAlertData) {
+        try {
+            const docRef = await addDoc(collection(db, 'alerts'), { ...newAlertData, timestamp: serverTimestamp() });
+            const newAlertWithDate = {...newAlertData, id: docRef.id, timestamp: new Date() };
+            setAlerts(prev => [newAlertWithDate, ...prev]);
+            toast({
+                title: `${newAlertWithDate.severity.toUpperCase()} Alert: ${newAlertWithDate.vitalSign}`,
+                description: `Reading of ${newAlertWithDate.reading} breached threshold.`,
+                variant: newAlertWithDate.severity === 'critical' ? 'destructive' : 'default',
+            });
+        } catch (error) {
+            console.error("Error saving alert to Firestore:", error);
+        }
+    }
+  }, [alerts, patient, toast]);
 
   const processData = useCallback(
     async (newData: Partial<Vitals>) => {
@@ -103,31 +178,9 @@ export function useVitalsMonitor() {
         return updatedVitals;
       });
     },
-    [thresholds, patient]
+    [thresholds, handleThresholdBreach]
   );
   
-  const handleThresholdBreach = async (vitalSign: string, reading: number, threshold: number) => {
-    const alertExists = alerts.some(a => a.vitalSign === vitalSign && Math.abs(new Date(a.timestamp).getTime() - Date.now()) < 30000);
-    if(alertExists) return;
-
-    const newAlert = await assessThresholdBreach({
-        vitalSign,
-        reading,
-        threshold,
-        patientContext: `${patient.patientName}, ${patient.patientAge} years old. ${patient.patientContext}`
-    });
-
-    if(newAlert) {
-        setAlerts(prev => [newAlert, ...prev]);
-        toast({
-            title: `${newAlert.severity.toUpperCase()} Alert: ${newAlert.vitalSign}`,
-            description: `Reading of ${newAlert.reading} breached threshold.`,
-            variant: newAlert.severity === 'critical' ? 'destructive' : 'default',
-        });
-    }
-  };
-
-
   useEffect(() => {
     // Mock data feed if not connected
     if (isConnected) return;
@@ -238,21 +291,48 @@ export function useVitalsMonitor() {
   };
 
 
-  const updatePatient = (data: Pick<FormSchema, 'patientName' | 'patientAge' | 'patientContext'>) => {
-    setPatient(data);
-    toast({ title: 'Patient Info Updated' });
+  const updatePatient = async (data: Pick<FormSchema, 'patientName' | 'patientAge' | 'patientContext'>) => {
+    try {
+      const docRef = doc(db, 'patient', 'details');
+      await setDoc(docRef, data, { merge: true });
+      setPatient(prev => ({...prev, ...data}));
+      toast({ title: 'Patient Info Updated' });
+    } catch (error) {
+      console.error("Error updating patient info:", error);
+      toast({ title: 'Error', description: 'Could not update patient info.', variant: 'destructive' });
+    }
   };
 
-  const updateThresholds = (data: Pick<FormSchema, 'hrMax' | 'spo2Min' | 'bpSystolicMax' | 'bpDiastolicMax' | 'tempMax'>) => {
-    setThresholds(data);
-    toast({ title: 'Thresholds Updated' });
+  const updateThresholds = async (data: Pick<FormSchema, 'hrMax' | 'spo2Min' | 'bpSystolicMax' | 'bpDiastolicMax' | 'tempMax'>) => {
+    try {
+      const docRef = doc(db, 'settings', 'thresholds');
+      await setDoc(docRef, data, { merge: true });
+      setThresholds(prev => ({...prev, ...data}));
+      toast({ title: 'Thresholds Updated' });
+    } catch (error) {
+      console.error("Error updating thresholds:", error);
+      toast({ title: 'Error', description: 'Could not update thresholds.', variant: 'destructive' });
+    }
   };
   
-  const dismissAlert = (index: number) => {
-    setAlerts(prev => prev.filter((_, i) => i !== index));
+  const dismissAlert = async (alertId?: string, index?: number) => {
+    if (alertId) {
+        try {
+            const docRef = doc(db, 'alerts', alertId);
+            await deleteDoc(docRef);
+            setAlerts(prev => prev.filter(a => a.id !== alertId));
+        } catch (error) {
+            console.error("Error deleting alert from Firestore:", error);
+            toast({ title: 'Error', description: 'Could not dismiss alert.', variant: 'destructive' });
+        }
+    } else if (index !== undefined) {
+        setAlerts(prev => prev.filter((_, i) => i !== index));
+    }
   };
   
   const markAlertsAsRead = () => {
+    // This is a client-side only action for now.
+    // To persist, you would need to update the 'isRead' field in Firestore for each alert.
     setAlerts(prev => prev.map(a => ({...a, isRead: true})));
   }
 
@@ -265,6 +345,7 @@ export function useVitalsMonitor() {
       connectionStatus,
       isConnected,
       isConnecting,
+      isLoading,
     },
     actions: {
       connect,

@@ -29,6 +29,7 @@ export type Thresholds = {
 };
 
 export type Alert = {
+  id?: string; // Firestore document ID
   severity: 'critical' | 'warning' | 'normal';
   reason: string;
   recommendation: string;

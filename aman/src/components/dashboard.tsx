@@ -44,10 +44,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarTrigger,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarInset,
 } from './ui/sidebar';
 import { useVitalsMonitor } from '../hooks/use-vitals-monitor';
 import { Logo } from './icons';
@@ -58,6 +54,7 @@ import { Separator } from './ui/separator';
 import { useIsMobile } from '../hooks/use-mobile';
 import { format } from 'date-fns';
 import { cn } from '../lib/utils';
+import { Skeleton } from './ui/skeleton';
 
 const ecgChartConfig = {
   value: {
@@ -73,14 +70,14 @@ const spo2ChartConfig = {
   },
 } satisfies ChartConfig;
 
-function ClientOnly({ children }: { children: React.ReactNode }) {
+function ClientOnly({ children, fallback }: { children: React.ReactNode, fallback?: React.ReactNode }) {
   const [hasMounted, setHasMounted] = React.useState(false);
   React.useEffect(() => {
     setHasMounted(true);
   }, []);
 
   if (!hasMounted) {
-    return null;
+    return <>{fallback}</>;
   }
 
   return <>{children}</>;
@@ -109,7 +106,7 @@ export default function Dashboard() {
         <div className="space-y-6">
           <div>
             <h3 className="mb-2 text-sm font-medium text-muted-foreground">Connection</h3>
-            <Button onClick={state.isConnected ? actions.disconnect : actions.connect} className="w-full" variant={state.isConnected ? 'destructive' : 'default'}>
+            <Button onClick={state.isConnected ? actions.disconnect : actions.connect} className="w-full" variant={state.isConnected ? 'destructive' : 'default'} disabled={state.isConnecting}>
               {state.isConnecting ? <Loader className="animate-spin" /> : state.isConnected ? <Unplug /> : <Plug />}
               {state.isConnecting ? 'Connecting...' : state.isConnected ? 'Disconnect' : 'Connect to Arduino'}
             </Button>
@@ -122,20 +119,20 @@ export default function Dashboard() {
           
           <div>
             <h3 className="mb-2 text-sm font-medium text-muted-foreground">Patient Details</h3>
-            <form onSubmit={form.handleSubmit(actions.updatePatient)} className="space-y-2">
+            <form onSubmit={form.handleSubmit(() => actions.updatePatient(form.getValues()))} className="space-y-2">
               <div>
                 <Label htmlFor="patientName">Name</Label>
-                <Input id="patientName" {...form.register('patientName')} />
+                <Input id="patientName" {...form.register('patientName')} disabled={state.isLoading} />
               </div>
               <div>
                 <Label htmlFor="patientAge">Age</Label>
-                <Input id="patientAge" type="number" {...form.register('patientAge', { valueAsNumber: true })} />
+                <Input id="patientAge" type="number" {...form.register('patientAge', { valueAsNumber: true })} disabled={state.isLoading}/>
               </div>
               <div>
                 <Label htmlFor="patientContext">Medical History</Label>
-                <Textarea id="patientContext" {...form.register('patientContext')} rows={3} />
+                <Textarea id="patientContext" {...form.register('patientContext')} rows={3} disabled={state.isLoading}/>
               </div>
-              <Button type="submit" size="sm" className="w-full">
+              <Button type="submit" size="sm" className="w-full" disabled={state.isLoading || form.formState.isSubmitting}>
                 <Save /> Save Patient Info
               </Button>
             </form>
@@ -145,30 +142,30 @@ export default function Dashboard() {
 
           <div>
             <h3 className="mb-2 text-sm font-medium text-muted-foreground">Alert Thresholds</h3>
-            <form onSubmit={form.handleSubmit(actions.updateThresholds)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(() => actions.updateThresholds(form.getValues()))} className="space-y-4">
               <div className="space-y-2">
                 <div>
                   <Label htmlFor="hrMax">Heart Rate Max (bpm)</Label>
-                  <Input id="hrMax" type="number" {...form.register('hrMax', { valueAsNumber: true })} />
+                  <Input id="hrMax" type="number" {...form.register('hrMax', { valueAsNumber: true })} disabled={state.isLoading}/>
                 </div>
                 <div>
                   <Label htmlFor="spo2Min">SpO2 Min (%)</Label>
-                  <Input id="spo2Min" type="number" {...form.register('spo2Min', { valueAsNumber: true })} />
+                  <Input id="spo2Min" type="number" {...form.register('spo2Min', { valueAsNumber: true })} disabled={state.isLoading}/>
                 </div>
                 <div>
                   <Label htmlFor="bpSystolicMax">Systolic BP Max (mmHg)</Label>
-                  <Input id="bpSystolicMax" type="number" {...form.register('bpSystolicMax', { valueAsNumber: true })} />
+                  <Input id="bpSystolicMax" type="number" {...form.register('bpSystolicMax', { valueAsNumber: true })} disabled={state.isLoading}/>
                 </div>
                 <div>
                   <Label htmlFor="bpDiastolicMax">Diastolic BP Max (mmHg)</Label>
-                  <Input id="bpDiastolicMax" type="number" {...form.register('bpDiastolicMax', { valueAsNumber: true })} />
+                  <Input id="bpDiastolicMax" type="number" {...form.register('bpDiastolicMax', { valueAsNumber: true })} disabled={state.isLoading}/>
                 </div>
                  <div>
                   <Label htmlFor="tempMax">Temp Max (°C)</Label>
-                  <Input id="tempMax" type="number" {...form.register('tempMax', { valueAsNumber: true })} />
+                  <Input id="tempMax" type="number" {...form.register('tempMax', { valueAsNumber: true })} disabled={state.isLoading}/>
                 </div>
               </div>
-              <Button type="submit" size="sm" className="w-full"><Settings /> Set Thresholds</Button>
+              <Button type="submit" size="sm" className="w-full" disabled={state.isLoading || form.formState.isSubmitting}><Settings /> Set Thresholds</Button>
             </form>
           </div>
         </div>
@@ -183,7 +180,9 @@ export default function Dashboard() {
   const AlertList = ({ inDrawer }: { inDrawer?: boolean }) => (
     <ScrollArea className={inDrawer ? "h-[60svh]" : "h-full"}>
       <div className="space-y-4 p-1">
-        {state.alerts.length === 0 ? (
+        {state.isLoading ? (
+            Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 w-full" />)
+        ) : state.alerts.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-48 text-muted-foreground">
             <Bell className="size-10" />
             <p>No alerts yet.</p>
@@ -191,14 +190,14 @@ export default function Dashboard() {
         ) : (
           state.alerts.map((alert, index) => (
             <UIAlert
-              key={index}
+              key={alert.id || index}
               variant={alert.severity === 'critical' ? 'destructive' : 'default'}
               className={cn(
                 alert.severity === 'warning' && 'border-yellow-500/50 text-yellow-500 dark:border-yellow-500 [&>svg]:text-yellow-500',
                 "relative"
               )}
             >
-              <Button variant="ghost" size="icon" className="absolute top-2 right-2 h-6 w-6" onClick={() => actions.dismissAlert(index)}>
+              <Button variant="ghost" size="icon" className="absolute top-2 right-2 h-6 w-6" onClick={() => actions.dismissAlert(alert.id)}>
                 <X className="size-4" />
               </Button>
               <AlertTriangle className="h-4 w-4" />
@@ -308,7 +307,7 @@ export default function Dashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="flex items-center justify-center">
-                <ClientOnly>
+                 <ClientOnly fallback={<Skeleton className="w-[200px] h-[200px] rounded-full" />}>
                   <ResponsiveContainer width="100%" height={200}>
                       <RadialBarChart
                           innerRadius="65%"
@@ -371,7 +370,7 @@ export default function Dashboard() {
               <CardContent className="flex items-center justify-center h-[200px]">
                 <div className="text-center">
                   <p className="text-4xl font-bold">
-                    {state.vitals.temperature ?? '--'}
+                    {state.vitals.temperature ? state.vitals.temperature.toFixed(1) : '--'}
                   </p>
                   <p className="text-sm text-muted-foreground">°C</p>
                 </div>
