@@ -321,10 +321,13 @@ export function useVitalsMonitor() {
     if (!user || !data.patientName || !data.patientAge) return;
     try {
         const docRef = doc(db, 'users', user.uid);
-        const newPatientData = { ...patient, patientName: data.patientName, patientAge: data.patientAge };
-        await setDoc(docRef, { patientName: data.patientName, patientAge: data.patientAge }, { merge: true });
+        const newPatientData = { 
+            patientName: data.patientName, 
+            patientAge: data.patientAge,
+        };
+        await setDoc(docRef, newPatientData, { merge: true });
         
-        setPatient(newPatientData);
+        setPatient(prev => ({...prev, ...newPatientData}));
         form.reset({ ...form.getValues(), ...newPatientData });
 
         toast({ title: 'Patient details updated' });
@@ -416,5 +419,7 @@ export function useVitalsMonitor() {
     form,
   };
 }
+
+    
 
     
