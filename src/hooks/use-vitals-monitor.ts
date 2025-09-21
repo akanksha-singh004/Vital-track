@@ -28,8 +28,8 @@ const initialVitals: Vitals = {
 
 
 const formSchema = z.object({
-  patientName: z.string().default('john doe'),
-  patientAge: z.coerce.number().positive().default(22),
+  patientName: z.string().default('Akanksha pal singh'),
+  patientAge: z.coerce.number().positive().default(21),
   patientContext: z.string().default('Patient has a history of hypertension.'),
   hrMax: z.number().positive().default(120),
   spo2Min: z.number().min(0).max(100).default(92),
@@ -54,8 +54,8 @@ export function useVitalsMonitor() {
   const [vitals, setVitals] = useState<Vitals>(initialVitals);
 
   const [patient, setPatient] = useState<PatientData>({
-    patientName: 'AMAN SINGH',
-    patientAge: 22,
+    patientName: 'Akanksha pal singh',
+    patientAge: 20,
     patientContext: 'Patient has a history of hypertension.',
   });
 
