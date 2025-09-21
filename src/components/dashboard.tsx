@@ -44,6 +44,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarTrigger,
+  SidebarInset,
 } from './ui/sidebar';
 import { useVitalsMonitor } from '../hooks/use-vitals-monitor';
 import { Logo } from './icons';
