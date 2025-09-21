@@ -16,8 +16,8 @@ import { doc, setDoc, getDoc, collection, addDoc, getDocs, orderBy, query, limit
 const ECG_DATA_LENGTH = 150;
 
 const formSchema = z.object({
-  patientName: z.string().default('Jane Doe'),
-  patientAge: z.number().positive().default(45),
+  patientName: z.string().default('AMAN SINGH'),
+  patientAge: z.number().positive().default(22),
   patientContext: z.string().default('Patient has a history of hypertension.'),
   hrMax: z.number().positive().default(120),
   spo2Min: z.number().min(0).max(100).default(92),
@@ -48,8 +48,8 @@ export function useVitalsMonitor() {
   });
 
   const [patient, setPatient] = useState<PatientData>({
-    patientName: 'Jane Doe',
-    patientAge: 45,
+    patientName: 'AMAN SINGH',
+    patientAge: 22,
     patientContext: 'Patient has a history of hypertension.',
   });
 

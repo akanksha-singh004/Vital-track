@@ -18,6 +18,7 @@ import {
   Move,
   Droplet,
   Thermometer,
+  LogOut,
 } from 'lucide-react';
 import {
   Area,
@@ -56,6 +57,7 @@ import { useIsMobile } from '../hooks/use-mobile';
 import { format } from 'date-fns';
 import { cn } from '../lib/utils';
 import { Skeleton } from './ui/skeleton';
+import { useAuth } from '../hooks/use-auth';
 
 const ecgChartConfig = {
   value: {
@@ -91,6 +93,7 @@ export default function Dashboard() {
     actions,
     form,
   } = useVitalsMonitor();
+  const { logout, user } = useAuth();
   const isMobile = useIsMobile();
   const unreadAlerts = state.alerts.filter(a => !a.isRead).length;
 
@@ -173,7 +176,17 @@ export default function Dashboard() {
       </SidebarContent>
 
       <SidebarFooter className="p-4 border-t">
-        <p className="text-xs text-muted-foreground">&copy; 2024 VitalTrack</p>
+        <div className="flex flex-col gap-2">
+          {user && (
+            <div className="text-sm">
+              <p className="font-semibold">{user.email}</p>
+            </div>
+          )}
+          <Button variant="outline" size="sm" onClick={logout} className="w-full">
+            <LogOut />
+            Logout
+          </Button>
+        </div>
       </SidebarFooter>
     </>
   );
@@ -407,3 +420,5 @@ export default function Dashboard() {
     </SidebarProvider>
   );
 }
+
+    
