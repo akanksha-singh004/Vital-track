@@ -19,6 +19,9 @@ import {
   Droplet,
   Thermometer,
   LogOut,
+  Info,
+  Radio,
+  TestTube,
 } from 'lucide-react';
 import {
   Area,
@@ -34,7 +37,7 @@ import {
 } from 'recharts';
 import type { ChartConfig } from './ui/chart';
 import { Button } from './ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
@@ -58,6 +61,7 @@ import { format } from 'date-fns';
 import { cn } from '../lib/utils';
 import { Skeleton } from './ui/skeleton';
 import { useAuth } from '../hooks/use-auth';
+import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 
 const ecgChartConfig = {
   value: {
@@ -109,51 +113,91 @@ export default function Dashboard() {
       <SidebarContent className="p-4 pt-0">
         <div className="space-y-6">
           <div>
+            <h3 className="mb-2 text-sm font-medium text-muted-foreground">Mode</h3>
+            <RadioGroup
+              defaultValue="test"
+              className="grid grid-cols-2 gap-4"
+              value={state.mode}
+              onValueChange={(value: 'test' | 'arduino') => actions.setMode(value)}
+              disabled={state.isConnecting || state.isConnected}
+            >
+              <div>
+                <RadioGroupItem value="test" id="test" className="peer sr-only" />
+                <Label
+                  htmlFor="test"
+                  className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                >
+                  <TestTube className="mb-3 h-6 w-6" />
+                  Test Mode
+                </Label>
+              </div>
+              <div>
+                <RadioGroupItem
+                  value="arduino"
+                  id="arduino"
+                  className="peer sr-only"
+                />
+                <Label
+                  htmlFor="arduino"
+                  className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                >
+                  <Radio className="mb-3 h-6 w-6" />
+                  Arduino
+                </Label>
+              </div>
+            </RadioGroup>
+          </div>
+          
+          <Separator />
+          
+          <div>
             <h3 className="mb-2 text-sm font-medium text-muted-foreground">Connection</h3>
-            <Button onClick={state.isConnected ? actions.disconnect : actions.connect} className="w-full" variant={state.isConnected ? 'destructive' : 'default'} disabled={state.isConnecting}>
+            <Button 
+              onClick={state.isConnected ? actions.disconnect : actions.connect} 
+              className="w-full" 
+              variant={state.isConnected ? 'destructive' : 'default'} 
+              disabled={state.isConnecting || state.mode === 'test'}
+            >
               {state.isConnecting ? <Loader className="animate-spin" /> : state.isConnected ? <Unplug /> : <Plug />}
               {state.isConnecting ? 'Connecting...' : state.isConnected ? 'Disconnect' : 'Connect to Arduino'}
             </Button>
             <p className="mt-2 text-xs text-muted-foreground text-center">
               Status: <span className={state.isConnected ? 'text-green-500' : 'text-red-500'}>{state.connectionStatus}</span>
             </p>
+            {state.mode === 'test' && <p className="mt-2 text-xs text-muted-foreground text-center">Switch to Arduino mode to connect.</p>}
           </div>
           
           <Separator />
           
           <div>
             <h3 className="mb-2 text-sm font-medium text-muted-foreground">Patient Details</h3>
-            <form onSubmit={form.handleSubmit(() => actions.updatePatientName(form.getValues('patientName')))} className="space-y-2">
-              <div>
-                <Label htmlFor="patientName">Name</Label>
-                <div className="flex gap-2">
-                  <Input id="patientName" {...form.register('patientName')} disabled={state.isLoading} />
-                  <Button type="submit" size="sm" variant="outline" disabled={state.isLoading || form.formState.isSubmitting}>
-                    Update
-                  </Button>
+            <div className="space-y-4">
+               <form onSubmit={form.handleSubmit(() => actions.updatePatientDetails({
+                  patientName: form.getValues('patientName'), 
+                  patientAge: form.getValues('patientAge'),
+                }))} className="space-y-4">
+                <div className="space-y-2">
+                    <Label htmlFor="patientName">Name</Label>
+                    <Input id="patientName" {...form.register('patientName')} disabled={state.isLoading} />
                 </div>
-              </div>
-            </form>
-            <form onSubmit={form.handleSubmit(() => actions.updatePatientAge(form.getValues('patientAge')))} className="space-y-2 mt-2">
-              <div>
-                <Label htmlFor="patientAge">Age</Label>
-                <div className="flex gap-2">
-                  <Input id="patientAge" type="number" {...form.register('patientAge', { valueAsNumber: true })} disabled={state.isLoading}/>
-                  <Button type="submit" size="sm" variant="outline" disabled={state.isLoading || form.formState.isSubmitting}>
-                    Update
-                  </Button>
+                <div className="space-y-2">
+                    <Label htmlFor="patientAge">Age</Label>
+                    <Input id="patientAge" type="number" {...form.register('patientAge', { valueAsNumber: true })} disabled={state.isLoading} />
                 </div>
-              </div>
-            </form>
-            <form onSubmit={form.handleSubmit(() => actions.updatePatientContext(form.getValues('patientContext')))} className="space-y-2 mt-2">
-              <div>
-                <Label htmlFor="patientContext">Medical History</Label>
-                <Textarea id="patientContext" {...form.register('patientContext')} rows={3} disabled={state.isLoading}/>
-                <Button type="submit" size="sm" className="w-full mt-2" disabled={state.isLoading || form.formState.isSubmitting}>
-                  <Save /> Save History
+                <Button type="submit" size="sm" variant="outline" className="w-full" disabled={state.isLoading || form.formState.isSubmitting}>
+                  Update Details
                 </Button>
-              </div>
-            </form>
+              </form>
+              <form onSubmit={form.handleSubmit(() => actions.updatePatientContext(form.getValues('patientContext')))} className="space-y-2">
+                <div>
+                  <Label htmlFor="patientContext">Medical History</Label>
+                  <Textarea id="patientContext" {...form.register('patientContext')} rows={3} disabled={state.isLoading}/>
+                  <Button type="submit" size="sm" className="w-full mt-2" disabled={state.isLoading || form.formState.isSubmitting}>
+                    <Save /> Save History
+                  </Button>
+                </div>
+              </form>
+            </div>
           </div>
           
           <Separator />
@@ -203,6 +247,30 @@ export default function Dashboard() {
         </div>
       </SidebarFooter>
     </>
+  );
+
+  const ArduinoConnectionPrompt = () => (
+    <Card className="lg:col-span-3 xl:col-span-4 h-full flex flex-col items-center justify-center text-center p-8 bg-background/50 border-dashed">
+      <CardHeader>
+        <div className="flex justify-center mb-4">
+            <Info className="w-16 h-16 text-primary" />
+        </div>
+        <CardTitle>Arduino Mode Active</CardTitle>
+        <CardDescription>Please connect to your Arduino device to begin real-time monitoring.</CardDescription>
+      </CardHeader>
+      <CardContent>
+         <Button 
+            onClick={actions.connect} 
+            disabled={state.isConnecting}
+          >
+            {state.isConnecting ? <Loader className="animate-spin" /> : <Plug />}
+            {state.isConnecting ? 'Connecting...' : 'Connect to Arduino'}
+          </Button>
+          <p className="mt-4 text-xs text-muted-foreground">
+              If you don&apos;t have a device, switch to &quot;Test Mode&quot; in the sidebar to see simulated data.
+          </p>
+      </CardContent>
+    </Card>
   );
 
   const AlertList = ({ inDrawer }: { inDrawer?: boolean }) => (
@@ -289,145 +357,151 @@ export default function Dashboard() {
           </header>
 
           <main className="flex-1 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-            <Card className="lg:col-span-2 xl:col-span-2">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
-                  <HeartPulse className="text-primary" />
-                  ECG
-                </CardTitle>
-                <div className="text-right">
-                  <p className="text-3xl font-bold">{state.vitals.heartRate ?? '--'}</p>
-                  <p className="text-sm text-muted-foreground">bpm</p>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={250}>
-                  <AreaChart data={state.vitals.ecgData}>
-                    <defs>
-                      <linearGradient id="colorEcg" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="hsl(var(--chart-3))" stopOpacity={0.8} />
-                        <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0.1} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                    <XAxis dataKey="time" hide />
-                    <YAxis domain={['dataMin - 20', 'dataMax + 20']} hide />
-                    <RechartsTooltip contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))" }} />
-                    <Area
-                      type="monotone"
-                      dataKey="value"
-                      stroke="hsl(var(--chart-3))"
-                      fillOpacity={1}
-                      fill="url(#colorEcg)"
-                      isAnimationActive={false}
-                      strokeWidth={2}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Gauge className="text-destructive" />
-                  SpO2
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex items-center justify-center">
-                 <ClientOnly fallback={<Skeleton className="w-[200px] h-[200px] rounded-full" />}>
-                  <ResponsiveContainer width="100%" height={200}>
-                      <RadialBarChart
-                          innerRadius="65%"
-                          outerRadius="100%"
-                          data={[{ name: 'spo2', value: state.vitals.spo2 ?? 0, fill: 'var(--color-percentage)' }]}
-                          startAngle={180}
-                          endAngle={-180}
-                      >
-                          <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
-                          <RadialBar background dataKey="value" angleAxisId={0} data={[{value: 100}]} fill="hsl(var(--muted))" />
-                          <RadialBar dataKey="value" cornerRadius={10} />
-                          <text
-                              x="50%"
-                              y="50%"
-                              textAnchor="middle"
-                              dominantBaseline="middle"
-                              className="text-5xl font-bold fill-foreground"
-                          >
-                              {state.vitals.spo2 ?? '--'}
-                          </text>
-                          <text
-                              x="50%"
-                              y="65%"
-                              textAnchor="middle"
-                              dominantBaseline="middle"
-                              className="text-lg fill-muted-foreground"
-                          >
-                              %
-                          </text>
-                      </RadialBarChart>
+           {state.mode === 'arduino' && !state.isConnected ? (
+              <ArduinoConnectionPrompt />
+            ) : (
+            <>
+              <Card className="lg:col-span-2 xl:col-span-2">
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <CardTitle className="flex items-center gap-2">
+                    <HeartPulse className="text-primary" />
+                    ECG
+                  </CardTitle>
+                  <div className="text-right">
+                    <p className="text-3xl font-bold">{state.vitals.heartRate ?? '--'}</p>
+                    <p className="text-sm text-muted-foreground">bpm</p>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={250}>
+                    <AreaChart data={state.vitals.ecgData}>
+                      <defs>
+                        <linearGradient id="colorEcg" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="hsl(var(--chart-3))" stopOpacity={0.8} />
+                          <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0.1} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                      <XAxis dataKey="time" hide />
+                      <YAxis domain={['dataMin - 20', 'dataMax + 20']} hide />
+                      <RechartsTooltip contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))" }} />
+                      <Area
+                        type="monotone"
+                        dataKey="value"
+                        stroke="hsl(var(--chart-3))"
+                        fillOpacity={1}
+                        fill="url(#colorEcg)"
+                        isAnimationActive={false}
+                        strokeWidth={2}
+                      />
+                    </AreaChart>
                   </ResponsiveContainer>
-                </ClientOnly>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Droplet className="text-chart-4" />
-                  Blood Pressure
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex items-center justify-center h-[200px]">
-                <div className="text-center">
-                  <p className="text-4xl font-bold">
-                    {state.vitals.systolic ?? '--'}/{state.vitals.diastolic ?? '--'}
-                  </p>
-                  <p className="text-sm text-muted-foreground">mmHg</p>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Thermometer className="text-chart-5" />
-                  Temperature
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex items-center justify-center h-[200px]">
-                <div className="text-center">
-                  <p className="text-4xl font-bold">
-                    {state.vitals.temperature ? state.vitals.temperature.toFixed(1) : '--'}
-                  </p>
-                  <p className="text-sm text-muted-foreground">°C</p>
-                </div>
-              </CardContent>
-            </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Gauge className="text-destructive" />
+                    SpO2
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex items-center justify-center">
+                  <ClientOnly fallback={<Skeleton className="w-[200px] h-[200px] rounded-full" />}>
+                    <ResponsiveContainer width="100%" height={200}>
+                        <RadialBarChart
+                            innerRadius="65%"
+                            outerRadius="100%"
+                            data={[{ name: 'spo2', value: state.vitals.spo2 ?? 0, fill: 'var(--color-percentage)' }]}
+                            startAngle={180}
+                            endAngle={-180}
+                        >
+                            <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
+                            <RadialBar background dataKey="value" angleAxisId={0} data={[{value: 100}]} fill="hsl(var(--muted))" />
+                            <RadialBar dataKey="value" cornerRadius={10} />
+                            <text
+                                x="50%"
+                                y="50%"
+                                textAnchor="middle"
+                                dominantBaseline="middle"
+                                className="text-5xl font-bold fill-foreground"
+                            >
+                                {state.vitals.spo2 ?? '--'}
+                            </text>
+                            <text
+                                x="50%"
+                                y="65%"
+                                textAnchor="middle"
+                                dominantBaseline="middle"
+                                className="text-lg fill-muted-foreground"
+                            >
+                                %
+                            </text>
+                        </RadialBarChart>
+                    </ResponsiveContainer>
+                  </ClientOnly>
+                </CardContent>
+              </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Move className="text-chart-3" />
-                  Body Movement
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex items-center justify-center h-[200px]">
-                <p className="text-4xl font-bold capitalize">{state.vitals.bodyMovement ?? 'Still'}</p>
-              </CardContent>
-            </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Droplet className="text-chart-4" />
+                    Blood Pressure
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex items-center justify-center h-[200px]">
+                  <div className="text-center">
+                    <p className="text-4xl font-bold">
+                      {state.vitals.systolic ?? '--'}/{state.vitals.diastolic ?? '--'}
+                    </p>
+                    <p className="text-sm text-muted-foreground">mmHg</p>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Thermometer className="text-chart-5" />
+                    Temperature
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex items-center justify-center h-[200px]">
+                  <div className="text-center">
+                    <p className="text-4xl font-bold">
+                      {state.vitals.temperature ? state.vitals.temperature.toFixed(1) : '--'}
+                    </p>
+                    <p className="text-sm text-muted-foreground">°C</p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Move className="text-chart-3" />
+                    Body Movement
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex items-center justify-center h-[200px]">
+                  <p className="text-4xl font-bold capitalize">{state.vitals.bodyMovement ?? 'Still'}</p>
+                </CardContent>
+              </Card>
 
 
-            <Card className="lg:col-span-3 xl:col-span-3 hidden xl:block">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Bell /> Alerts
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <AlertList />
-              </CardContent>
-            </Card>
+              <Card className="lg:col-span-3 xl:col-span-3 hidden xl:block">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Bell /> Alerts
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <AlertList />
+                </CardContent>
+              </Card>
+            </>
+            )}
           </main>
         </SidebarInset>
       </div>

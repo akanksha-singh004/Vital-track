@@ -16,6 +16,17 @@ import { useAuth } from './use-auth';
 
 const ECG_DATA_LENGTH = 150;
 
+const initialVitals: Vitals = {
+    heartRate: null,
+    spo2: null,
+    systolic: null,
+    diastolic: null,
+    ecgData: generateMockEcgData(ECG_DATA_LENGTH),
+    bodyMovement: 'Still',
+    temperature: null,
+};
+
+
 const formSchema = z.object({
   patientName: z.string().default('john doe'),
   patientAge: z.number().positive().default(22),
@@ -34,20 +45,13 @@ export function useVitalsMonitor() {
   const { user } = useAuth();
   const portRef = useRef<SerialPort | null>(null);
 
+  const [mode, setMode] = useState<'test' | 'arduino'>('test');
   const [connectionStatus, setConnectionStatus] = useState('Disconnected');
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  const [vitals, setVitals] = useState<Vitals>({
-    heartRate: null,
-    spo2: null,
-    systolic: null,
-    diastolic: null,
-    ecgData: generateMockEcgData(ECG_DATA_LENGTH),
-    bodyMovement: 'Still',
-    temperature: null,
-  });
+  const [vitals, setVitals] = useState<Vitals>(initialVitals);
 
   const [patient, setPatient] = useState<PatientData>({
     patientName: 'AMAN SINGH',
@@ -197,9 +201,10 @@ export function useVitalsMonitor() {
     [thresholds, handleThresholdBreach]
   );
   
+  // Mock data feed effect
   useEffect(() => {
-    // Mock data feed if not connected
-    if (isConnected) return;
+    // Only run mock data if in 'test' mode and not connected to a real device
+    if (mode !== 'test' || isConnected) return;
 
     const intervalId = setInterval(() => {
         const newEcgValue = generateMockEcgData(1)[0].value;
@@ -214,14 +219,18 @@ export function useVitalsMonitor() {
             temperature: 36.5 + (Math.random() - 0.5),
         };
         processData(mockData);
-    }, 1000); // Changed to 1 second for more noticeable movement changes
+    }, 1000);
 
     return () => clearInterval(intervalId);
-  }, [isConnected, processData]);
+  }, [mode, isConnected, processData]);
 
   const connect = async () => {
     if (!('serial' in navigator)) {
       toast({ title: 'Error', description: 'Web Serial API not supported by your browser.', variant: 'destructive' });
+      return;
+    }
+    if (mode !== 'arduino') {
+      toast({ title: 'Info', description: 'Switch to Arduino mode to connect to a device.', variant: 'default' });
       return;
     }
 
@@ -262,6 +271,7 @@ export function useVitalsMonitor() {
     }
     setIsConnected(false);
     setConnectionStatus('Disconnected');
+    setVitals(initialVitals); // Reset to initial state on disconnect
     toast({ title: 'Disconnected', description: 'Disconnected from device.' });
   };
 
@@ -307,29 +317,16 @@ export function useVitalsMonitor() {
   };
 
 
-  const updatePatientName = async (name: string) => {
-    if (!user || !name) return;
+  const updatePatientDetails = async (data: { patientName: string, patientAge: number }) => {
+    if (!user || !data.patientName || !data.patientAge) return;
     try {
-      const docRef = doc(db, 'users', user.uid);
-      await setDoc(docRef, { patientName: name }, { merge: true });
-      setPatient(prev => ({ ...prev, patientName: name }));
-      toast({ title: 'Patient name updated' });
+        const docRef = doc(db, 'users', user.uid);
+        await setDoc(docRef, { patientName: data.patientName, patientAge: data.patientAge }, { merge: true });
+        setPatient(prev => ({ ...prev, patientName: data.patientName, patientAge: data.patientAge }));
+        toast({ title: 'Patient details updated' });
     } catch (error) {
-      console.error("Error updating patient name:", error);
-      toast({ title: 'Error', description: 'Could not update patient name.', variant: 'destructive' });
-    }
-  };
-  
-  const updatePatientAge = async (age: number) => {
-    if (!user || !age) return;
-    try {
-      const docRef = doc(db, 'users', user.uid);
-      await setDoc(docRef, { patientAge: age }, { merge: true });
-      setPatient(prev => ({ ...prev, patientAge: age }));
-      toast({ title: 'Patient age updated' });
-    } catch (error) {
-      console.error("Error updating patient age:", error);
-      toast({ title: 'Error', description: 'Could not update patient age.', variant: 'destructive' });
+        console.error("Error updating patient details:", error);
+        toast({ title: 'Error', description: 'Could not update patient details.', variant: 'destructive' });
     }
   };
 
@@ -375,7 +372,20 @@ export function useVitalsMonitor() {
     // This is a client-side only action for now.
     // To persist, you would need to update the 'isRead' field in Firestore for each alert.
     setAlerts(prev => prev.map(a => ({...a, isRead: true})));
-  }
+  };
+
+  const handleSetMode = (newMode: 'test' | 'arduino') => {
+    if (isConnected) {
+        toast({ title: 'Info', description: 'Disconnect from the device to change modes.', variant: 'default' });
+        return;
+    }
+    setMode(newMode);
+    if (newMode === 'arduino') {
+        // Clear vitals when switching to arduino mode
+        setVitals(initialVitals);
+    }
+  };
+
 
   return {
     state: {
@@ -387,16 +397,17 @@ export function useVitalsMonitor() {
       isConnected,
       isConnecting,
       isLoading,
+      mode,
     },
     actions: {
       connect,
       disconnect,
-      updatePatientName,
-      updatePatientAge,
+      updatePatientDetails,
       updatePatientContext,
       updateThresholds,
       dismissAlert,
       markAlertsAsRead,
+      setMode: handleSetMode,
     },
     form,
   };
