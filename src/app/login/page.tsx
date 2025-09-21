@@ -11,7 +11,7 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { useToast } from '../../hooks/use-toast';
 import { Logo } from '../../components/icons';
-import { Loader, Mail, UserPlus, LogIn } from 'lucide-react';
+import { Loader, LogIn, UserPlus } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
@@ -42,7 +42,7 @@ export default function LoginPage() {
     defaultValues: {
       name: '',
       age: undefined,
-      gender: undefined,
+      gender: 'male',
       email: '',
       password: '',
     },
@@ -64,8 +64,7 @@ export default function LoginPage() {
         title: 'Sign Up Successful',
         description: "You can now log in with your credentials.",
       });
-      // Switch to login tab after successful signup
-      // Note: This won't visually switch the tab but prepares the user to log in.
+      // Consider switching to the login tab or clearing the form
     } catch (error: any) {
       console.error(error);
       toast({
@@ -160,7 +159,11 @@ export default function LoginPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="gender">Gender</Label>
-                   <Select onValueChange={(value) => signUpForm.setValue('gender', value as any)} disabled={isLoading}>
+                   <Select 
+                     value={signUpForm.watch('gender')}
+                     onValueChange={(value) => signUpForm.setValue('gender', value as 'male' | 'female' | 'other')} 
+                     disabled={isLoading}
+                   >
                     <SelectTrigger id="gender">
                       <SelectValue placeholder="Select gender" />
                     </SelectTrigger>
