@@ -54,7 +54,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const sendSignInLink = useCallback(async (email: string) => {
     const actionCodeSettings = {
-      url: `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:9002'}/verify-email`,
+      url: `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:9003'}/verify-email`,
       handleCodeInApp: true,
     };
     await sendSignInLinkToEmail(auth, email, actionCodeSettings);
