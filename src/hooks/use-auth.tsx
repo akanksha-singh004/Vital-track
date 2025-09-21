@@ -12,9 +12,9 @@ import {
   onAuthStateChanged,
   signOut,
   User,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  GoogleAuthProvider,
+  sendSignInLinkToEmail,
+  isSignInWithEmailLink,
+  signInWithEmailLink,
 } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { useRouter } from 'next/navigation';
@@ -22,16 +22,25 @@ import { useRouter } from 'next/navigation';
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: typeof signInWithEmailAndPassword;
+  sendSignInLink: (email: string) => Promise<void>;
   logout: () => void;
+  isSignInLink: (url: string) => boolean;
+  signInWithLink: (email: string, url: string) => Promise<any>;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
-  login: signInWithEmailAndPassword,
+  sendSignInLink: async () => {},
   logout: () => {},
+  isSignInLink: () => false,
+  signInWithLink: async () => {},
 });
+
+const actionCodeSettings = {
+  url: `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:9002'}/verify-email`,
+  handleCodeInApp: true,
+};
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -47,16 +56,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
+  const sendSignInLink = async (email: string) => {
+    await sendSignInLinkToEmail(auth, email, actionCodeSettings);
+  };
+  
+  const isSignInLink = (url: string) => {
+    return isSignInWithEmailLink(auth, url);
+  };
+
+  const signInWithLink = (email: string, url: string) => {
+    return signInWithEmailLink(auth, email, url);
+  }
+
   const logout = async () => {
     await signOut(auth);
+    window.localStorage.removeItem('emailForSignIn');
     router.push('/login');
   };
 
   const value = {
     user,
     loading,
-    login: (auth, email, password) => signInWithEmailAndPassword(auth, email, password),
+    sendSignInLink,
     logout,
+    isSignInLink,
+    signInWithLink,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -65,5 +89,3 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 export const useAuth = () => {
   return useContext(AuthContext);
 };
-
-    
