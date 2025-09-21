@@ -18,6 +18,7 @@ export type PatientData = {
   patientName: string;
   patientAge: number;
   patientContext: string;
+  gender?: 'male' | 'female' | 'other';
 };
 
 export type Thresholds = {

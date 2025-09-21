@@ -11,6 +11,7 @@ import { generateMockEcgData } from '../lib/utils';
 import { assessThresholdBreach } from '../app/actions';
 import { db } from '../lib/firebase';
 import { doc, setDoc, getDoc, collection, addDoc, getDocs, orderBy, query, limit, serverTimestamp, deleteDoc } from 'firebase/firestore';
+import { useAuth } from './use-auth';
 
 
 const ECG_DATA_LENGTH = 150;
@@ -30,6 +31,7 @@ type FormSchema = z.infer<typeof formSchema>;
 
 export function useVitalsMonitor() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const portRef = useRef<SerialPort | null>(null);
 
   const [connectionStatus, setConnectionStatus] = useState('Disconnected');
@@ -73,10 +75,11 @@ export function useVitalsMonitor() {
 
   // Fetch initial data from Firestore
   useEffect(() => {
+    if (!user) return;
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const patientDocRef = doc(db, 'patient', 'details');
+        const patientDocRef = doc(db, 'users', user.uid);
         const patientDocSnap = await getDoc(patientDocRef);
         if (patientDocSnap.exists()) {
           const patientData = patientDocSnap.data() as PatientData;
@@ -84,15 +87,27 @@ export function useVitalsMonitor() {
           form.reset({ ...form.getValues(), ...patientData });
         }
 
-        const thresholdsDocRef = doc(db, 'settings', 'thresholds');
+        const thresholdsDocRef = doc(db, 'settings', user.uid); // User-specific thresholds
         const thresholdsDocSnap = await getDoc(thresholdsDocRef);
         if (thresholdsDocSnap.exists()) {
           const thresholdsData = thresholdsDocSnap.data() as Thresholds;
           setThresholds(thresholdsData);
           form.reset({ ...form.getValues(), ...thresholdsData });
+        } else {
+          // If no settings, create them from default
+          const defaultThresholds = {
+            hrMax: 120,
+            spo2Min: 92,
+            bpSystolicMax: 140,
+            bpDiastolicMax: 90,
+            tempMax: 38,
+          };
+          await setDoc(thresholdsDocRef, defaultThresholds);
+          setThresholds(defaultThresholds);
+          form.reset({ ...form.getValues(), ...defaultThresholds });
         }
         
-        const alertsCollectionRef = collection(db, 'alerts');
+        const alertsCollectionRef = collection(db, 'users', user.uid, 'alerts');
         const q = query(alertsCollectionRef, orderBy('timestamp', 'desc'), limit(20));
         const alertsSnapshot = await getDocs(q);
         const fetchedAlerts = alertsSnapshot.docs.map(doc => {
@@ -113,9 +128,10 @@ export function useVitalsMonitor() {
     };
 
     fetchData();
-  }, [toast, form]);
+  }, [user, toast, form]);
   
   const handleThresholdBreach = useCallback(async (vitalSign: string, reading: number, threshold: number) => {
+    if (!user) return;
     const alertExists = alerts.some(a => a.vitalSign === vitalSign && Math.abs(new Date(a.timestamp).getTime() - Date.now()) < 30000);
     if(alertExists) return;
 
@@ -128,7 +144,7 @@ export function useVitalsMonitor() {
 
     if(newAlertData) {
         try {
-            const docRef = await addDoc(collection(db, 'alerts'), { ...newAlertData, timestamp: serverTimestamp() });
+            const docRef = await addDoc(collection(db, 'users', user.uid, 'alerts'), { ...newAlertData, timestamp: serverTimestamp() });
             const newAlertWithDate = {...newAlertData, id: docRef.id, timestamp: new Date() };
             setAlerts(prev => [newAlertWithDate, ...prev]);
             toast({
@@ -140,7 +156,7 @@ export function useVitalsMonitor() {
             console.error("Error saving alert to Firestore:", error);
         }
     }
-  }, [alerts, patient, toast]);
+  }, [alerts, patient, toast, user]);
 
   const processData = useCallback(
     async (newData: Partial<Vitals>) => {
@@ -292,8 +308,9 @@ export function useVitalsMonitor() {
 
 
   const updatePatient = async (data: Pick<FormSchema, 'patientName' | 'patientAge' | 'patientContext'>) => {
+    if (!user) return;
     try {
-      const docRef = doc(db, 'patient', 'details');
+      const docRef = doc(db, 'users', user.uid);
       await setDoc(docRef, data, { merge: true });
       setPatient(prev => ({...prev, ...data}));
       toast({ title: 'Patient Info Updated' });
@@ -304,8 +321,9 @@ export function useVitalsMonitor() {
   };
 
   const updateThresholds = async (data: Pick<FormSchema, 'hrMax' | 'spo2Min' | 'bpSystolicMax' | 'bpDiastolicMax' | 'tempMax'>) => {
+    if (!user) return;
     try {
-      const docRef = doc(db, 'settings', 'thresholds');
+      const docRef = doc(db, 'settings', user.uid);
       await setDoc(docRef, data, { merge: true });
       setThresholds(prev => ({...prev, ...data}));
       toast({ title: 'Thresholds Updated' });
@@ -316,9 +334,9 @@ export function useVitalsMonitor() {
   };
   
   const dismissAlert = async (alertId?: string) => {
-    if (!alertId) return;
+    if (!alertId || !user) return;
     try {
-        const docRef = doc(db, 'alerts', alertId);
+        const docRef = doc(db, 'users', user.uid, 'alerts', alertId);
         await deleteDoc(docRef);
         setAlerts(prev => prev.filter(a => a.id !== alertId));
     } catch (error) {
