@@ -9,13 +9,13 @@ import { getAuth } from "firebase/auth";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyDyU_KTvRZQT6xPPc1dSDMZkPAKbuxJgrc",
-  authDomain: "studio-3868877156-a9fd9.firebaseapp.com",
-  databaseURL: "https://studio-3868877156-a9fd9-default-rtdb.firebaseio.com",
-  projectId: "studio-3868877156-a9fd9",
-  storageBucket: "studio-3868877156-a9fd9.appspot.com",
-  messagingSenderId: "667604722706",
-  appId: "1:667604722706:web:a0d701dcc36d03f56164cb"
+  "projectId": "studio-3868877156-a9fd9",
+  "appId": "1:667604722706:web:a0d701dcc36d03f56164cb",
+  "apiKey": "AIzaSyDyU_KTvRZQT6xPPc1dSDMZkPAKbuxJgrc",
+  "authDomain": "studio-3868877156-a9fd9.firebaseapp.com",
+  "databaseURL": "https://studio-3868877156-a9fd9-default-rtdb.firebaseio.com",
+  "storageBucket": "studio-3868877156-a9fd9.appspot.com",
+  "messagingSenderId": "667604722706",
 };
 
 // Initialize Firebase
