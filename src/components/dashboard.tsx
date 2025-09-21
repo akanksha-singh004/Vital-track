@@ -202,9 +202,9 @@ export default function Dashboard() {
             <p>No alerts yet.</p>
           </div>
         ) : (
-          state.alerts.map((alert, index) => (
+          state.alerts.map((alert) => (
             <UIAlert
-              key={alert.id || index}
+              key={alert.id}
               variant={alert.severity === 'critical' ? 'destructive' : 'default'}
               className={cn(
                 alert.severity === 'warning' && 'border-yellow-500/50 text-yellow-500 dark:border-yellow-500 [&>svg]:text-yellow-500',
@@ -420,5 +420,3 @@ export default function Dashboard() {
     </SidebarProvider>
   );
 }
-
-    

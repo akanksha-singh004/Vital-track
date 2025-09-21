@@ -7,6 +7,7 @@ import {
   useState,
   useEffect,
   ReactNode,
+  useCallback,
 } from 'react';
 import {
   onAuthStateChanged,
@@ -37,11 +38,6 @@ const AuthContext = createContext<AuthContextType>({
   signInWithLink: async () => {},
 });
 
-const actionCodeSettings = {
-  url: `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:9002'}/verify-email`,
-  handleCodeInApp: true,
-};
-
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -56,23 +52,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const sendSignInLink = async (email: string) => {
+  const sendSignInLink = useCallback(async (email: string) => {
+    const actionCodeSettings = {
+      url: `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:9002'}/verify-email`,
+      handleCodeInApp: true,
+    };
     await sendSignInLinkToEmail(auth, email, actionCodeSettings);
-  };
+  }, []);
   
-  const isSignInLink = (url: string) => {
+  const isSignInLink = useCallback((url: string) => {
     return isSignInWithEmailLink(auth, url);
-  };
+  }, []);
 
-  const signInWithLink = (email: string, url: string) => {
+  const signInWithLink = useCallback((email: string, url: string) => {
     return signInWithEmailLink(auth, email, url);
-  }
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     await signOut(auth);
     window.localStorage.removeItem('emailForSignIn');
     router.push('/login');
-  };
+  }, [router]);
 
   const value = {
     user,

@@ -40,9 +40,10 @@ export default function LoginPage() {
       window.localStorage.setItem('emailForSignIn', data.email);
       setEmailSent(true);
     } catch (error: any) {
+      console.error(error);
       toast({
         title: 'Error Sending Link',
-        description: error.message,
+        description: error.message || 'An unknown error occurred.',
         variant: 'destructive',
       });
     } finally {
